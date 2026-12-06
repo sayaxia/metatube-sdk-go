@@ -5,7 +5,9 @@
 #   - 版本号形如 MAJOR.MINOR.PATCH，MAJOR 固定 4（承接上游 v1.4.0 的基线）。
 #   - 本地开发：每改一轮 PATCH 加一 → 4.0.0 → 4.0.1 → 4.0.2 …
 #   - 发布：MINOR 加一、PATCH 归零 → 4.1，打 tag v4.1（镜像 tag 与 tag 一致，也是 v4.1）。
-#   - 发布后本地基线变成 4.1.0，继续 4.1.1 / 4.1.2 …，下次发布即 4.2。
+#   - 补丁发布：只摘上游 / 修错、无自有新功能时，可发三点式补丁版（4.1.0 → 4.1.1，
+#     tag v4.1.1，notes/4.1.1.md），MINOR 不动。
+#   - 发布后本地基线 = 已发布版本（如 4.1.1），继续 PATCH+1 本地开发，下次功能发布仍 MINOR+1（4.2）。
 #
 # 用法：
 #   scripts/version.sh show                   # 当前版本 + 下个开发/发布版本
@@ -14,6 +16,7 @@
 #   scripts/version.sh release --tag          # 再在本地打 tag（不推送）
 #   scripts/version.sh release --tag --push   # 提交 + 打 tag + 推送（需用户明确同意）
 #   scripts/version.sh verify v4.1            # 校验 tag / VERSION / notes 是否自洽（CI 用）
+#   scripts/version.sh verify v4.1.1          # 三点式补丁 tag 同样可校验
 #
 # 铁律：默认绝不推送。--push 只在用户明确要求「推送 / 发版」那一轮才用。
 set -euo pipefail
@@ -145,14 +148,20 @@ EOF
 cmd_verify() {
   local tag="${1:-}"
   [ -n "$tag" ] || die "用法: version.sh verify v4.1"
-  [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)$ ]] || die "tag 必须形如 v4.1：$tag"
+  # 两点式 v4.1（功能发布）或三点式 v4.1.1（补丁发布）
+  [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]] || die "tag 必须形如 v4.1 或 v4.1.1：$tag"
   local ver="${tag#v}"
   local cur; cur="$(read_version)"
   check_semver "$cur"
-  case "$cur" in
-    "$ver".*) ;;
-    *) die "VERSION=$cur 与 tag $tag 不匹配（应为 ${ver}.0）" ;;
-  esac
+  if [[ "$ver" =~ \.[0-9]+\.[0-9]+$ ]]; then
+    # 三点式补丁 tag：VERSION 必须与之一字不差
+    [ "$cur" = "$ver" ] || die "VERSION=$cur 与补丁 tag $tag 不一致（应同为 $ver）"
+  else
+    case "$cur" in
+      "$ver".*) ;;
+      *) die "VERSION=$cur 与 tag $tag 不匹配（应为 ${ver}.x）" ;;
+    esac
+  fi
   [ -f "$repo/notes/${ver}.md" ] || die "缺少本轮说明 notes/${ver}.md"
   info "OK: tag=$tag VERSION=$cur notes/${ver}.md"
 }

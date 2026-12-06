@@ -331,3 +331,14 @@
 - 备注：今后 push 后若 run 迟迟不出现，先查 `commits/<sha>/check-runs`（total 0 = webhook 丢失），
   空提交重推是可靠解法。
 
+## 2026-12-06 21:30 · WorkBuddy · 发布补丁版 v4.1.1（纯上游 cherry-pick，版本体系支持三点式）
+
+- 用户决定：本版仅摘上游修复、无自有功能改动，发补丁版 4.1.1 而非 4.2。
+- 版本体系扩展：`scripts/version.sh verify` 支持三点式补丁 tag（`v4.1.1`：VERSION 必须一字不差；
+  两点式 `v4.1`：VERSION 须为 `4.1.x`），`cmd_release` 仍走 MINOR+1 不变；头注释补「补丁发布」规则。
+- `VERSION` → `4.1.1`；新建 `notes/4.1.1.md`（HEYZO 改版 / FANZA 预览图与地区报错 / KIN8 改版+评论 /
+  AV-LEAGUE / common/rsc 依赖链，均注明上游 PR 号）；`AGENTS.md` 当前版本行与版本规则同步。
+- 自检：`verify v4.1.1` / `verify v4.1` / `show` / `release --dry-run` 全部符合预期。
+- 流程：commit（chore(release): v4.1.1）→ tag `v4.1.1` → push mine main + tag；CI 触发
+  `docker.yml`（推 `:v4.1.1` + `:latest`）与 `release.yml`（二进制/镜像离线包 + Release 说明）。
+
