@@ -342,3 +342,17 @@
 - 流程：commit（chore(release): v4.1.1）→ tag `v4.1.1` → push mine main + tag；CI 触发
   `docker.yml`（推 `:v4.1.1` + `:latest`）与 `release.yml`（二进制/镜像离线包 + Release 说明）。
 
+## 2026-12-06 21:52 · WorkBuddy · v4.1.1 发布完成与核验
+
+- CI（tag `v4.1.1`，commit `35b04de`）：`Publish Docker Image` 与 `Release` 两条 workflow 全绿；
+  main push 的 CodeQL/Linter/Test 也绿。本次 tag push 的 webhook 正常，未复现丢失。
+- GHCR manifest 直查：`:v4.1.1` 与 `:latest` 同 digest `sha256:45f75edb…`（新），`:v4.1` 未动
+  （`593bd2a8…`），`:dev` 更新为 `602a19d2…`（main 的开发镜像）。
+- 用户曾反馈「镜像 tag 只打了 dev」：实际是查看时点早于 tag 镜像推送完成/包页面按最新版本排序的显示，
+  manifest 直查证实 `:v4.1.1` 存在。注：包 versions 列表 API 需 `read:packages` scope，
+  现有 token（gist,repo,workflow）403，核验一律用 manifest HEAD。
+- Release `v4.1.1` 已发布：12 资产（linux amd64/arm64 bin 包 + 镜像离线包 + sha256、
+  metatube-server.exe、metatube-panel.exe、docker-compose.yml、INSTALL.md）。
+- NAS 侧下一步：compose `image` 改 `ghcr.io/sayaxia/metatube-server-ltx:v4.1.1` 后
+  `docker-compose pull && up -d` 重建容器，即用上 HEYZO/FANZA/KIN8/AV-LEAGUE 修复。
+
