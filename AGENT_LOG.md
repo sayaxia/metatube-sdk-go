@@ -316,3 +316,18 @@
     FANZA 直连被地区拦截（dmm 301），**非回归**。等代理恢复后可复验。
 - 状态：12 个提交在本地 main（`a7f199a..60bc8db`），工作区干净，**未推送**。推送后 CI 才是完整回归。
 
+## 2026-12-06 20:40 · WorkBuddy · 推送 13 个提交；GitHub push webhook 丢失 → 空提交重触发
+
+- 推送：`a7f199a..7a76f4b`（12 个 cherry-pick + AGENT_LOG）一次成功（直连，代理 7897 仍挂着）。
+- 异常：push 送达（`ls-remote` 确认远端 HEAD 已是 `7a76f4b`），但 **20 分钟内零个 workflow run、
+  commit check-runs 为 0**——GitHub 把这次 push 事件的 webhook 丢了。排查：仓库 Actions 权限
+  enabled/all 正常、githubstatus Actions operational、无未解决事件；`workflow_dispatch` 手动触发
+  docker.yml 立即出 run（证明 Actions 本身可用，只有 docker.yml 配了 dispatch）。
+- 解决：推空提交 `dd98055`（`ci: retrigger workflows (push event was dropped by GitHub)`），
+  四个 workflow（CodeQL / Linter / Test / Publish Docker Image）全部触发并 **全绿**。
+- 镜像：`:v4.1` 与 `:latest` digest 未变（`sha256:593bd2a8…`）；`:dev` 更新为
+  `sha256:e3976542…`（含本次 12 个上游提交）。未发版，NAS 上运行的 `v4.1` 不受影响；
+  要让新 provider 修复生效需另行发版或临时切 `:dev`。
+- 备注：今后 push 后若 run 迟迟不出现，先查 `commits/<sha>/check-runs`（total 0 = webhook 丢失），
+  空提交重推是可靠解法。
+
