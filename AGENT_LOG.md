@@ -294,3 +294,25 @@
 - 代码：`cmd/panel` 里四处提到 `start.bat` 的注释改写（`config.go` 的 serviceArgs、`main.go` 的
   `--service-port`、`service.go` 的 stateExternal 与 data 目录创建），纯注释，无行为变化。
 - 验证：`go vet ./cmd/panel/` 与 `gofmt -l cmd/panel/` 均无输出；exe 未重编（注释不影响二进制行为）。
+## 2026-12-06 20:15 · WorkBuddy · 摘入上游 12 个提交（一二档功能 + FANZA 依赖链）
+
+- 背景：fork 落后上游 `metatube-community/metatube-sdk-go` 68 个提交，其中 58 个为 CI/chore 无功能。
+  用户选定摘「一二档」功能提交；因 FANZA 新方案依赖中间重构，实际按上游时间顺序摘入 **12 个**
+  （全部 `cherry-pick -x`，零冲突）：`a39260b` nextjs(#401)、`0a5a664` HEYZO 改版(#398)、
+  `7072cad` nextjs→rsc(#404)、`03c2dbc` js.RunVM(#405)、`565cfe3` RunVM ctx(#406)、
+  `90743d6` FANZA PreviewSrc(#409)、`2713527` FANZA 搜索换 rsc(#408)、`afc2c26` rsc.FindObject(#410)、
+  `0b21188` KIN8 改版(#412)、`98fd624` FANZA 地区错误(#415)、`2ee6ae1` KIN8 reviews(#414)、
+  `60bc8db` AV-LEAGUE(#416)。未摘：openapi.yaml(#420) 与其余 CI/chore。
+- 教训：FANZA 功能提交不是独立的——#409/#415 建立在 #401→#404→#408→#410 的重构链上，
+  单摘功能提交会在 `provider/fanza/fanza.go` 冲突（首次尝试即如此，`searchparse` vs `rsc` 两代方案）。
+  另外上游 #388（用户本人 PR，AI 去码后缀剥离）已在 merge-base 之后进入上游，与本地
+  `number_trim` 的版本标记方案并存，`common/number` 一带是将来整体 merge 的冲突重灾区。
+- 验证（本机，无推送）：
+  - `go vet ./...` 仅 dockertest 老依赖在 Windows 的已知报错（与本次无关）；Windows 服务端编译通过。
+  - 联网实测：`heyzo` / `kin8tengoku` / `av-league` / `fanza/internal/graphql` 全 PASS（改版站点修复直接得到验证）；
+    `common/rsc`、`common/js`、`common/convertor` PASS。
+  - FANZA 实测失败（搜索空 / mono actors 空），用 `git worktree` 在摘取前的 `a7f199a` 跑基线同样失败
+    （且旧代码还多一个 `bufio.Scanner: token too long`）——失败原因是本机 Clash 7897 未恢复、
+    FANZA 直连被地区拦截（dmm 301），**非回归**。等代理恢复后可复验。
+- 状态：12 个提交在本地 main（`a7f199a..60bc8db`），工作区干净，**未推送**。推送后 CI 才是完整回归。
+
