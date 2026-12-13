@@ -401,3 +401,20 @@
 - **未 push、未打 tag、未发版**（等用户确认）；NAS 仍跑 v4.1.2。
 - 环境备注：会话沙箱里 127.0.0.1:7897/7898 不可直连（curl 能通是透明代理劫持），
   本地 server 只能靠直连出网；需要真代理时只能上 NAS 验证。
+
+## 2026-12-13 13:05 · WorkBuddy · v4.1.3 发布与核验（镜像由用户自取）
+
+- 用户确认发版但「镜像我自己拉取」，故未做离线镜像包，也不接手 NAS pull/重建。
+- push：`mine/main` `699f26f..2b1b503` + tag `v4.1.3`（三点式补丁 tag）。
+- CI 全 success：CodeQL / Test / Linter（main）、`Release (metatube-server-ltx)`、
+  `Publish Docker Image` ×2（tag `:v4.1.3` 与 main `:dev`）。
+- Release `v4.1.3`：12 资产（amd64/arm64 bin 包 + 镜像离线包 + sha256、两个 exe、
+  docker-compose.yml、INSTALL.md），正文「本轮改动」= `notes/4.1.3.md`。
+- GHCR：`:v4.1.3` 与 `:latest` 同 digest `sha256:011f2909…`，mediaType
+  `vnd.docker.distribution.manifest.list.v2+json`（非 OCI index，DSM 6 / Docker 20.10 可拉）；
+  子清单 linux/amd64 `ab3f6d1a…`、linux/arm64 `0fd7fc6f…`。
+- 现状：NAS 容器仍是 v4.1.2，用户自行 pull `:v4.1.3` 重建后即生效。
+- 观察（非本轮引入）：Release 正文把 `notes/*.md` 顶部的 HTML 注释模板原样拼进去了，
+  v4.1.1 就有；改 `release.yml` 剥离注释即可，留待下次发版一并处理。
+- 另：上一轮 `699f26f` 的 Test 曾因 `TestFC2DB_SearchMovie: no results returned` 失败一次，
+  本轮同套测试通过 → 联网 flaky，非回归。
