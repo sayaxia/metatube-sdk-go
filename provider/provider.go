@@ -92,6 +92,19 @@ type RequestTimeoutSetter interface {
 	SetRequestTimeout(timeout time.Duration)
 }
 
+// MultiHostProvider is implemented by providers whose content is served from
+// more than one hostname.  FANZA is the example: its catalogue moved to
+// video.dmm.co.jp, yet www.dmm.co.jp links are still handed out and must
+// resolve back to the same provider.
+//
+// The engine registers each hostname alongside URL().Hostname() and ignores
+// duplicates, so providers that only answer on one host need no change.
+type MultiHostProvider interface {
+	// ExtraHostnames returns additional hostnames served by the provider.
+	// Case is not significant.
+	ExtraHostnames() []string
+}
+
 type ProxySetter interface {
 	// SetProxy sets http or socks5 proxy for HTTP requests.
 	SetProxy(proxyURL string) error

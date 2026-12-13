@@ -137,6 +137,10 @@ func TestFANZA_GetMovieReviewsByURL(t *testing.T) {
 	})
 }
 
+func TestFANZA_ExtraHostnames(t *testing.T) {
+	assert.Equal(t, []string{"video.dmm.co.jp"}, New().ExtraHostnames())
+}
+
 func TestParseNumber(t *testing.T) {
 	for _, unit := range []struct {
 		id, want string

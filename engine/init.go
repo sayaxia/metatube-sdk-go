@@ -53,10 +53,13 @@ func (e *Engine) initActorProviders() {
 		// Add actor provider by name.
 		e.actorProviders.Set(name, provider)
 		// Add actor provider by host.
-		host := provider.URL().Hostname()
-		e.actorHostProviders.Set(host,
-			append(e.actorHostProviders.
-				GetOrDefault(host, nil), provider))
+		e.addActorProviderByHost(provider.URL().Hostname(), provider)
+		// Add the extra hosts the provider claims, if any.
+		if mh, ok := provider.(mt.MultiHostProvider); ok {
+			for _, host := range mh.ExtraHostnames() {
+				e.addActorProviderByHost(host, provider)
+			}
+		}
 	}
 }
 
@@ -81,11 +84,38 @@ func (e *Engine) initMovieProviders() {
 		// Add movie provider by name.
 		e.movieProviders.Set(name, provider)
 		// Add movie provider by host.
-		host := provider.URL().Hostname()
-		e.movieHostProviders.Set(host,
-			append(e.movieHostProviders.
-				GetOrDefault(host, nil), provider))
+		e.addMovieProviderByHost(provider.URL().Hostname(), provider)
+		// Add the extra hosts the provider claims, if any.
+		if mh, ok := provider.(mt.MultiHostProvider); ok {
+			for _, host := range mh.ExtraHostnames() {
+				e.addMovieProviderByHost(host, provider)
+			}
+		}
 	}
+}
+
+// addActorProviderByHost binds p to host, skipping providers already bound to
+// it: a provider may list the same hostname in URL() and ExtraHostnames(), and
+// registering it twice would make each URL lookup return it twice.
+func (e *Engine) addActorProviderByHost(host string, p mt.ActorProvider) {
+	for _, registered := range e.actorHostProviders.GetOrDefault(host, nil) {
+		if registered == p {
+			return
+		}
+	}
+	e.actorHostProviders.Set(host,
+		append(e.actorHostProviders.GetOrDefault(host, nil), p))
+}
+
+// addMovieProviderByHost is the movie counterpart of addActorProviderByHost.
+func (e *Engine) addMovieProviderByHost(host string, p mt.MovieProvider) {
+	for _, registered := range e.movieHostProviders.GetOrDefault(host, nil) {
+		if registered == p {
+			return
+		}
+	}
+	e.movieHostProviders.Set(host,
+		append(e.movieHostProviders.GetOrDefault(host, nil), p))
 }
 
 func (e *Engine) applyProviderConfig(providerType string, provider mt.Provider, config mt.Config) {

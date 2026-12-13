@@ -36,9 +36,10 @@ import (
 )
 
 var (
-	_ provider.MovieProvider = (*FANZA)(nil)
-	_ provider.MovieSearcher = (*FANZA)(nil)
-	_ provider.MovieReviewer = (*FANZA)(nil)
+	_ provider.MovieProvider     = (*FANZA)(nil)
+	_ provider.MovieSearcher     = (*FANZA)(nil)
+	_ provider.MovieReviewer     = (*FANZA)(nil)
+	_ provider.MultiHostProvider = (*FANZA)(nil)
 )
 
 const (
@@ -102,6 +103,17 @@ func (fz *FANZA) SetRequestTimeout(timeout time.Duration) {
 
 func (fz *FANZA) NormalizeMovieID(id string) string {
 	return strings.ToLower(id) /* FANZA uses lowercase ID */
+}
+
+// ExtraHostnames implements provider.MultiHostProvider.
+//
+// The catalogue lives on video.dmm.co.jp (`IsDigitalVideoURL` relies on it),
+// while www.dmm.co.jp is still the base URL and still appears in links.  Both
+// must resolve back to FANZA, otherwise a video.dmm.co.jp homepage makes the
+// engine's host table answer "provider not found" and reviews silently fall
+// back to the existing (empty) values.
+func (fz *FANZA) ExtraHostnames() []string {
+	return []string{"video.dmm.co.jp"}
 }
 
 func (fz *FANZA) getHomepagesByID(id string) []string {
