@@ -356,3 +356,28 @@
 - NAS 侧下一步：compose `image` 改 `ghcr.io/sayaxia/metatube-server-ltx:v4.1.1` 后
   `docker-compose pull && up -d` 重建容器，即用上 HEYZO/FANZA/KIN8/AV-LEAGUE 修复。
 
+## 2026-12-13 09:32 · WorkBuddy · v4.1.2 补丁发版与核验
+
+- 触发：googlefree 翻译引擎上游回落到 `http.DefaultClient`（无超时），Google 不可达时整条
+  翻译请求连同 Plex 刷新一起挂死；本地已在 `translate/googlefree` 加 8s 超时客户端
+  （保留 `http.DefaultTransport`，`fetch.InstallDefaultTransport()` 的代理选择继续生效）。
+- 发版：`VERSION` 4.1.1 → 4.1.2；新建 `notes/4.1.2.md`；`verify v4.1.2` 通过；
+  commit `02bcec3`（chore(release): v4.1.2）→ tag `v4.1.2` → push mine main + tag。
+  本轮无上游摘取、无新功能，按补丁版走三点式 tag。
+- CI（tag `v4.1.2`）：`Publish Docker Image` 与 `Release` 全绿；main push 的 CodeQL/Linter/Test
+  与 `:dev` 镜像构建也全绿。
+- GHCR manifest 直查（`Accept: manifest.list.v2+json`）：`:v4.1.2` 与 `:latest` 同 digest
+  `sha256:a77073c4…`，mediaType 为 `vnd.docker.distribution.manifest.list.v2+json`
+  （非 OCI index，DSM 6 / Docker 18.09 可拉）；子清单 amd64 `94ec1921…`、arm64 `2e2f7a83…`。
+  取 registry token 需先 `GET /token?scope=repository:…:pull`（PAT 直接 Basic 认证会 401）。
+- Release `v4.1.2` 12 资产（Linux amd64/arm64 二进制包 + 镜像离线包 + sha256、两个 exe、
+  docker-compose.yml、INSTALL.md）；`docker-compose.yml` 内镜像已指向 `:v4.1.2`。
+  下载 amd64 离线镜像包本地核对 sha256 `ee174307…` 与资产一致，`manifest.json` 的
+  RepoTags 为 `metatube-server-ltx:v4.1.2`。
+- NAS 侧：`saya` 无 docker.sock 权限、无免密 sudo、Docker 守护进程未开 TCP 2375/2376、
+  浏览器操控默认关闭 → 无法代为 pull/重建。改为离线包 + 一次性脚本：
+  `/volume1/docker/metatube/metatube-server-4.1.2-linux-amd64.tar.gz`（sha256 已核）与
+  `update-4.1.2.sh` 已上传（NAS 上 `sh -n` 通过）。脚本默认只打印按旧容器 `docker inspect`
+  还原出的 `docker run`，`APPLY=1` 才执行；带安全闸（privileged/自定义 user/cap-add/设备/卷类型
+  不符即停手），旧容器改名 `metatube-old` 保留，失败自动回滚。
+- 当前线上版本：`:8080/v1/status` 报 `v4.1.1-35b04de…`，即容器仍是 v4.1.1，待重建。
