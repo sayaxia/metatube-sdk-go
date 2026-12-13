@@ -381,3 +381,23 @@
   还原出的 `docker run`，`APPLY=1` 才执行；带安全闸（privileged/自定义 user/cap-add/设备/卷类型
   不符即停手），旧容器改名 `metatube-old` 保留，失败自动回滚。
 - 当前线上版本：`:8080/v1/status` 报 `v4.1.1-35b04de…`，即容器仍是 v4.1.1，待重建。
+
+## 2026-12-13 12:50 · WorkBuddy · v4.1.3：provider 多域名（FANZA reviews 恢复）
+
+- 触发：复审发现 FANZA 条目长期拿不到评论 —— 插件带 `homepage` 调 `/v1/reviews`，server 用
+  `GetMovieProviderByURL` 按 hostname 反查，FANZA 下发的主页是 `video.dmm.co.jp`，注册表只有
+  `www.dmm.co.jp`，恒定 `404 provider not found`，插件 `keeping existing` 后观众评分永远为空。
+  上游 2025-08 的 graphql video api 换域名后（v4.1 起）就一直存在，非这两天引入。
+- 方案（B，用户选定）：新增可选接口 `provider.MultiHostProvider`（`ExtraHostnames() []string`），
+  `engine.initActorProviders`/`initMovieProviders` 把额外 host 一并注册进 host→providers 表，
+  按 provider 去重；FANZA 声明 `video.dmm.co.jp`。单域名 provider 零改动。
+  否掉方案 A（`route/review.go` 在 404 时回退 `uri.AsProviderID()`）：只修 reviews 一条路，
+  movie info 的 URL 反查、其它 provider 的同类问题依旧。
+- 验证：`engine/init_test.go` 反向验证（stash 修复 → FAIL `provider not found`；恢复 → PASS）；
+  `go build ./...`、`go vet`、离线单测、`version.sh verify v4.1.3` 全过。
+  本地起 server 实测 `/v1/reviews/FANZA/mida00893?homepage=<video 域>` 404→200，返回 1 条真实
+  日文评论（score 5）；`<www 域>` 同 200 同字节；线上 v4.1.2 对照仍 404。
+- 版本：`VERSION` 4.1.2 → 4.1.3，新建 `notes/4.1.3.md`；提交 `36f99a4` + `f389a59`。
+- **未 push、未打 tag、未发版**（等用户确认）；NAS 仍跑 v4.1.2。
+- 环境备注：会话沙箱里 127.0.0.1:7897/7898 不可直连（curl 能通是透明代理劫持），
+  本地 server 只能靠直连出网；需要真代理时只能上 NAS 验证。
